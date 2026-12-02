@@ -10,8 +10,10 @@ public class GroqLLM : MonoBehaviour
     [Header("References")]
     [SerializeField] private GroqSTT stt;
     [SerializeField] private NpcDetector detector;
-    [Tooltip("Optional: a second HUD that shows the NPC's replies. Its own 'Stt' slot must be EMPTY.")]
+    [Tooltip("Optional: the NPC reply HUD. Used for the fallback line when something fails. Its own 'Stt' slot must be EMPTY.")]
     [SerializeField] private TranscriptHUD replyHud;
+    [Tooltip("Leave OFF when the KokoroTTS script is in the scene. It shows the reply text in sync with the voice. Turn ON for text-only testing.")]
+    [SerializeField] private bool showReplyImmediately = false;
 
     [Header("Groq Settings")]
     [Tooltip("Check console.groq.com/docs/models for what your account can use. Try openai/gpt-oss-120b for smarter acting.")]
@@ -39,7 +41,7 @@ public class GroqLLM : MonoBehaviour
 
     private const string Url = "https://api.groq.com/openai/v1/chat/completions";
 
-    // The TTS script will subscribe to this later
+    // The TTS script subscribes to this
     public event Action<NpcTarget, string> OnReplyReady;
 
     private string apiKey;
@@ -232,7 +234,10 @@ public class GroqLLM : MonoBehaviour
                     history.RemoveRange(0, 2);
 
                 Debug.Log($"{npc.DisplayName}: {reply}");
-                ShowOnReplyHud(npc, reply);
+
+                if (showReplyImmediately)
+                    ShowOnReplyHud(npc, reply);
+
                 OnReplyReady?.Invoke(npc, reply);
             }
         }
