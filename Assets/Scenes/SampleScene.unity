@@ -1841,7 +1841,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: text
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9a0f666fe63ca8b48b881ad42a8c6bce, type: 2}
   m_sharedMaterial: {fileID: -3231558404566265319, guid: 9a0f666fe63ca8b48b881ad42a8c6bce, type: 2}
@@ -2050,6 +2050,7 @@ MonoBehaviour:
   endpoint: http://localhost:8880/v1/audio/speech
   model: kokoro
   fallbackVoice: af_heart
+  speechSpeed: 0.95
   replyHud: {fileID: 114880318}
 --- !u!82 &1922978717
 AudioSource:
