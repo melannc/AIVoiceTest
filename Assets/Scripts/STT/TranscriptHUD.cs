@@ -7,6 +7,7 @@ using UnityEngine;
 public class TranscriptHUD : MonoBehaviour
 {
     [Header("References")]
+    [Tooltip("Assign on the PLAYER's HUD so it shows what you said. Leave EMPTY on the NPC reply HUD.")]
     [SerializeField] private GroqSTT stt;
     [SerializeField] private TMP_Text textLabel;
 
@@ -39,10 +40,9 @@ public class TranscriptHUD : MonoBehaviour
 
     private void OnEnable()
     {
+        // Optional: an HUD without an STT reference only shows what other scripts send via Show()
         if (stt != null)
             stt.OnTranscriptReady += HandleTranscript;
-        else
-            Debug.LogError("TranscriptHUD: GroqSTT reference is not assigned.");
     }
 
     private void OnDisable()
@@ -56,7 +56,7 @@ public class TranscriptHUD : MonoBehaviour
         Show(text, playerPrefix);
     }
 
-    // Public so the NPC reply script can reuse this HUD later, e.g. Show(reply, "Aling Rosa: ")
+    // Public so other scripts (like the LLM) can reuse this HUD, e.g. Show(reply, "Aling Rosa: ")
     public void Show(string text, string label = "")
     {
         if (textLabel == null || string.IsNullOrWhiteSpace(text)) return;

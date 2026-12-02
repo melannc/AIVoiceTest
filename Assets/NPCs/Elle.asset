@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a2826cafbbbc19469c8bf63fe1de309, type: 3}
+  m_Name: Elle
+  m_EditorClassIdentifier: Assembly-CSharp::NpcProfile
+  displayName: Elle
+  systemPrompt: You are Elle, a girl on her 20's which have been a close friend.
+    You have a very caring yet playful personality. You secretly have feelings for
+    player but hide it.

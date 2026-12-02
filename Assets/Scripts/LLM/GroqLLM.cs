@@ -1,0 +1,260 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
+
+public class GroqLLM : MonoBehaviour
+{
+    [Header("References")]
+    [SerializeField] private GroqSTT stt;
+    [SerializeField] private NpcDetector detector;
+    [Tooltip("Optional: a second HUD that shows the NPC's replies. Its own 'Stt' slot must be EMPTY.")]
+    [SerializeField] private TranscriptHUD replyHud;
+
+    [Header("Groq Settings")]
+    [Tooltip("Check console.groq.com/docs/models for what your account can use. Try openai/gpt-oss-120b for smarter acting.")]
+    [SerializeField] private string model = "openai/gpt-oss-20b";
+    [Tooltip("Upper limit only. Reasoning models also spend tokens 'thinking', so don't set this too low or replies come back empty.")]
+    [SerializeField] private int maxCompletionTokens = 400;
+    [Range(0f, 1.5f)]
+    [SerializeField] private float temperature = 0.8f;
+    [Tooltip("For gpt-oss models: low / medium / high. Low = fastest. Leave EMPTY for non-reasoning models.")]
+    [SerializeField] private string reasoningEffort = "low";
+    [Tooltip("How many back-and-forth exchanges each NPC remembers.")]
+    [SerializeField] private int maxHistoryTurns = 10;
+
+    [Header("Rules added to every NPC")]
+    [TextArea(6, 14)]
+    [SerializeField] private string globalRules =
+        "Rules you must always follow:\n" +
+        "- You are speaking out loud in a video game, so reply in 1 to 2 short sentences.\n" +
+        "- Plain text only. Never use emojis, asterisks, markdown, lists, or stage directions like *smiles*, because your words are read aloud.\n" +
+        "- Stay in character at all times. Never say you are an AI or a language model.\n" +
+        "- If the player asks about things your character would not know, react in character with confusion or steer the conversation back.";
+
+    [Header("Errors")]
+    [SerializeField] private string fallbackLine = "Hmm, give me a moment...";
+
+    private const string Url = "https://api.groq.com/openai/v1/chat/completions";
+
+    // The TTS script will subscribe to this later
+    public event Action<NpcTarget, string> OnReplyReady;
+
+    private string apiKey;
+    private bool busy;
+    private readonly Dictionary<NpcTarget, List<ChatMessage>> histories = new Dictionary<NpcTarget, List<ChatMessage>>();
+
+    // ---- JSON shapes (names must match what Groq expects/returns) ----
+
+    [Serializable]
+    private class ChatMessage
+    {
+        public string role;
+        public string content;
+
+        public ChatMessage() { }
+        public ChatMessage(string role, string content)
+        {
+            this.role = role;
+            this.content = content;
+        }
+    }
+
+    [Serializable]
+    private class ChatRequest
+    {
+        public string model;
+        public List<ChatMessage> messages;
+        public int max_completion_tokens;
+        public float temperature;
+    }
+
+    // Same as above plus the reasoning options, only sent when Reasoning Effort is filled in
+    [Serializable]
+    private class ReasoningChatRequest : ChatRequest
+    {
+        public string reasoning_effort;
+        public bool include_reasoning; // false = don't send the model's "thinking" back
+    }
+
+    [Serializable]
+    private class ChatChoice
+    {
+        public ChatMessage message;
+        public string finish_reason;
+    }
+
+    [Serializable]
+    private class ChatResponse
+    {
+        public ChatChoice[] choices;
+    }
+
+    // ------------------------------------------------------------------
+
+    private void Awake()
+    {
+        apiKey = Environment.GetEnvironmentVariable("GROQ_API_KEY");
+
+        if (string.IsNullOrEmpty(apiKey))
+            Debug.LogError("GROQ_API_KEY not found. Set it, then fully quit Unity Hub and restart the Editor.");
+    }
+
+    private void OnEnable()
+    {
+        if (stt != null)
+            stt.OnTranscriptReady += HandleTranscript;
+        else
+            Debug.LogError("GroqLLM: GroqSTT reference is not assigned.");
+
+        if (detector == null)
+            Debug.LogError("GroqLLM: NpcDetector reference is not assigned.");
+    }
+
+    private void OnDisable()
+    {
+        if (stt != null)
+            stt.OnTranscriptReady -= HandleTranscript;
+    }
+
+    private void HandleTranscript(string playerText)
+    {
+        if (string.IsNullOrEmpty(apiKey) || detector == null) return;
+
+        if (busy)
+        {
+            Debug.Log("NPC is still thinking, ignoring that.");
+            return;
+        }
+
+        NpcTarget npc = detector.CurrentNpc;
+        if (npc == null)
+        {
+            Debug.Log("Not looking at an NPC, so nobody heard that.");
+            return;
+        }
+
+        if (npc.profile == null)
+        {
+            Debug.LogError($"{npc.name} has no NpcProfile assigned.");
+            return;
+        }
+
+        StartCoroutine(Ask(npc, playerText));
+    }
+
+    private IEnumerator Ask(NpcTarget npc, string playerText)
+    {
+        busy = true;
+
+        try
+        {
+            List<ChatMessage> history = GetHistory(npc);
+
+            // system prompt + past conversation + the new line
+            List<ChatMessage> messages = new List<ChatMessage>();
+            messages.Add(new ChatMessage("system", npc.profile.systemPrompt + "\n\n" + globalRules));
+            messages.AddRange(history);
+            ChatMessage userMessage = new ChatMessage("user", playerText);
+            messages.Add(userMessage);
+
+            string json;
+            if (string.IsNullOrEmpty(reasoningEffort))
+            {
+                json = JsonUtility.ToJson(new ChatRequest
+                {
+                    model = model,
+                    messages = messages,
+                    max_completion_tokens = maxCompletionTokens,
+                    temperature = temperature
+                });
+            }
+            else
+            {
+                json = JsonUtility.ToJson(new ReasoningChatRequest
+                {
+                    model = model,
+                    messages = messages,
+                    max_completion_tokens = maxCompletionTokens,
+                    temperature = temperature,
+                    reasoning_effort = reasoningEffort,
+                    include_reasoning = false
+                });
+            }
+
+            using (UnityWebRequest request = new UnityWebRequest(Url, "POST"))
+            {
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+                request.SetRequestHeader("Authorization", "Bearer " + apiKey);
+
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    Debug.LogError($"LLM failed: {request.error}\n{request.downloadHandler.text}");
+                    ShowOnReplyHud(npc, fallbackLine);
+                    yield break; // history stays untouched, so the failed line isn't remembered
+                }
+
+                ChatResponse response = JsonUtility.FromJson<ChatResponse>(request.downloadHandler.text);
+
+                string reply = null;
+                string finishReason = null;
+                if (response != null && response.choices != null && response.choices.Length > 0)
+                {
+                    finishReason = response.choices[0].finish_reason;
+                    if (response.choices[0].message != null)
+                        reply = response.choices[0].message.content;
+                }
+
+                if (string.IsNullOrWhiteSpace(reply))
+                {
+                    if (finishReason == "length")
+                        Debug.LogWarning("LLM ran out of tokens before answering. Raise 'Max Completion Tokens' or lower 'Reasoning Effort'.");
+                    else
+                        Debug.LogWarning("LLM returned an empty reply.");
+
+                    ShowOnReplyHud(npc, fallbackLine);
+                    yield break;
+                }
+
+                // Safety net in case the model slips and uses *actions*
+                reply = reply.Replace("*", "").Trim();
+
+                // Remember this exchange
+                history.Add(userMessage);
+                history.Add(new ChatMessage("assistant", reply));
+                while (history.Count > maxHistoryTurns * 2)
+                    history.RemoveRange(0, 2);
+
+                Debug.Log($"{npc.DisplayName}: {reply}");
+                ShowOnReplyHud(npc, reply);
+                OnReplyReady?.Invoke(npc, reply);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private List<ChatMessage> GetHistory(NpcTarget npc)
+    {
+        if (!histories.TryGetValue(npc, out List<ChatMessage> history))
+        {
+            history = new List<ChatMessage>();
+            histories[npc] = history;
+        }
+        return history;
+    }
+
+    private void ShowOnReplyHud(NpcTarget npc, string text)
+    {
+        if (replyHud != null)
+            replyHud.Show(text, npc.DisplayName + ": ");
+    }
+}
