@@ -93,7 +93,7 @@ public class KokoroTTS : MonoBehaviour
             if (request.result != UnityWebRequest.Result.Success)
             {
                 Debug.LogError(
-                    $"Kokoro TTS failed: {request.error}\n{request.downloadHandler.text}");
+                    $"Kokoro TTS failed: {request.error} (HTTP {request.responseCode}).");
                 yield break;
             }
 

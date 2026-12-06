@@ -21,17 +21,20 @@ public class GroqLLM : MonoBehaviour
     [Tooltip("Upper limit only. Reasoning models also spend tokens 'thinking', so don't set this too low or replies come back empty.")]
     [SerializeField] private int maxCompletionTokens = 400;
     [Range(0f, 1.5f)]
-    [SerializeField] private float temperature = 0.8f;
+    [SerializeField] private float temperature = 0.7f;
     [Tooltip("For gpt-oss models: low / medium / high. Low = fastest. Leave EMPTY for non-reasoning models.")]
     [SerializeField] private string reasoningEffort = "low";
     [Tooltip("How many back-and-forth exchanges each NPC remembers.")]
     [SerializeField] private int maxHistoryTurns = 10;
 
     [Header("Rules added to every NPC")]
-    [TextArea(6, 14)]
+    [Tooltip("NOTE: Unity keeps the text already saved in the Inspector. If you change the default in code, paste the new text here too.")]
+    [TextArea(8, 16)]
     [SerializeField] private string globalRules =
         "Rules you must always follow:\n" +
         "- You are speaking out loud in a video game, so reply in 1 to 2 short sentences.\n" +
+        "- Speak ONLY as your own character, and only for your single turn. Never write the player's lines, never write any other character's lines, and never continue the conversation by yourself. After your reply, stop and wait for the player to answer.\n" +
+        "- Never start your reply with your name or a label like \"Name:\".\n" +
         "- Plain text only. Never use emojis, asterisks, markdown, lists, or stage directions like *smiles*, because your words are read aloud.\n" +
         "- Stay in character at all times. Never say you are an AI or a language model.\n" +
         "- If the player asks about things your character would not know, react in character with confusion or steer the conversation back.";
@@ -224,10 +227,16 @@ public class GroqLLM : MonoBehaviour
                     yield break;
                 }
 
-                // Safety net in case the model slips and uses *actions*
-                reply = reply.Replace("*", "").Trim();
+                reply = CleanReply(reply, npc.DisplayName);
 
-                // Remember this exchange
+                if (string.IsNullOrWhiteSpace(reply))
+                {
+                    Debug.LogWarning("LLM reply was empty after cleanup.");
+                    ShowOnReplyHud(npc, fallbackLine);
+                    yield break;
+                }
+
+                // Remember this exchange (the CLEANED reply, so a bad one can't teach the model to repeat it)
                 history.Add(userMessage);
                 history.Add(new ChatMessage("assistant", reply));
                 while (history.Count > maxHistoryTurns * 2)
@@ -245,6 +254,26 @@ public class GroqLLM : MonoBehaviour
         {
             busy = false;
         }
+    }
+
+    // Safety net for when the model slips, even with good rules
+    private string CleanReply(string reply, string npcName)
+    {
+        // No *actions*
+        reply = reply.Replace("*", "").Trim();
+
+        // Keep only the first paragraph. Anything after a line break is usually the model
+        // inventing the rest of the conversation (the player's lines, the NPC answering itself...)
+        int lineBreak = reply.IndexOfAny(new[] { '\r', '\n' });
+        if (lineBreak > 0)
+            reply = reply.Substring(0, lineBreak).Trim();
+
+        // Remove a leading "Name:" label if the model added one
+        string label = npcName + ":";
+        if (reply.StartsWith(label, StringComparison.OrdinalIgnoreCase))
+            reply = reply.Substring(label.Length).Trim();
+
+        return reply;
     }
 
     private List<ChatMessage> GetHistory(NpcTarget npc)
