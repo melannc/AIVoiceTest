@@ -19,6 +19,9 @@ public class KokoroTTS : MonoBehaviour
 
     [SerializeField] private TranscriptHUD replyHud;
 
+    // Each reply gets a number, so an older, slower reply can't talk over a newer one
+    private int latestSpeech;
+
     [Serializable]
     private class SpeechRequest
     {
@@ -52,7 +55,7 @@ public class KokoroTTS : MonoBehaviour
             llm.OnReplyReady -= HandleReply;
     }
 
-    private void HandleReply(NpcTarget npc, string reply)
+    private void HandleReply(NpcTarget npc, string reply, string emotion)
     {
         if (audioSource == null || string.IsNullOrWhiteSpace(reply))
             return;
@@ -65,10 +68,11 @@ public class KokoroTTS : MonoBehaviour
             voice = npc.profile.ttsVoice;
         }
 
-        StartCoroutine(Speak(npc, reply, voice));
+        latestSpeech++;
+        StartCoroutine(Speak(npc, reply, voice, emotion, latestSpeech));
     }
 
-    private IEnumerator Speak(NpcTarget npc, string text, string voice)
+    private IEnumerator Speak(NpcTarget npc, string text, string voice, string emotion, int speechId)
     {
         var body = new SpeechRequest
         {
@@ -90,10 +94,17 @@ public class KokoroTTS : MonoBehaviour
 
             yield return request.SendWebRequest();
 
+            // A newer reply arrived while we were waiting, so drop this one
+            if (speechId != latestSpeech) yield break;
+
             if (request.result != UnityWebRequest.Result.Success)
             {
                 Debug.LogError(
                     $"Kokoro TTS failed: {request.error} (HTTP {request.responseCode}).");
+
+                // No voice, but still show the text
+                if (replyHud != null && npc != null)
+                    replyHud.Show(text, npc.DisplayName + ": ");
                 yield break;
             }
 
@@ -106,11 +117,27 @@ public class KokoroTTS : MonoBehaviour
                 yield break;
             }
 
-            if (replyHud != null)
+            if (replyHud != null && npc != null)
                 replyHud.Show(text, npc.DisplayName + ": ");
+
+            // Start the matching animation at the same moment the voice starts
+            NpcEmotionAnimator emotionAnimator =
+                npc != null ? npc.GetComponentInChildren<NpcEmotionAnimator>() : null;
+
+            if (emotionAnimator != null)
+                emotionAnimator.PlayEmotion(emotion);
 
             audioSource.clip = clip;
             audioSource.Play();
+
+            // Wait until the voice finishes (one frame first, so isPlaying has time to turn true)
+            yield return null;
+            while (audioSource != null && audioSource.isPlaying && audioSource.clip == clip)
+                yield return null;
+
+            // Back to the normal idle, unless a newer reply has already taken over
+            if (emotionAnimator != null && speechId == latestSpeech)
+                emotionAnimator.ReturnToRest();
         }
     }
 }

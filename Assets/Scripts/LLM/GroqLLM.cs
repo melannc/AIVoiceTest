@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -44,8 +45,8 @@ public class GroqLLM : MonoBehaviour
 
     private const string Url = "https://api.groq.com/openai/v1/chat/completions";
 
-    // The TTS script subscribes to this
-    public event Action<NpcTarget, string> OnReplyReady;
+    // The TTS script subscribes to this. Arguments: the NPC, the line to speak, the emotion tag (e.g. "angry").
+    public event Action<NpcTarget, string, string> OnReplyReady;
 
     private string apiKey;
     private bool busy;
@@ -158,9 +159,16 @@ public class GroqLLM : MonoBehaviour
         {
             List<ChatMessage> history = GetHistory(npc);
 
+            // NPCs with an NpcEmotionAnimator also get the emotion-tag rule (built from their own emotion list)
+            NpcEmotionAnimator emotionAnimator = npc.GetComponentInChildren<NpcEmotionAnimator>();
+
+            string systemPrompt = npc.profile.systemPrompt + "\n\n" + globalRules;
+            if (emotionAnimator != null)
+                systemPrompt += "\n\n" + BuildEmotionRule(emotionAnimator);
+
             // system prompt + past conversation + the new line
             List<ChatMessage> messages = new List<ChatMessage>();
-            messages.Add(new ChatMessage("system", npc.profile.systemPrompt + "\n\n" + globalRules));
+            messages.Add(new ChatMessage("system", systemPrompt));
             messages.AddRange(history);
             ChatMessage userMessage = new ChatMessage("user", playerText);
             messages.Add(userMessage);
@@ -227,7 +235,8 @@ public class GroqLLM : MonoBehaviour
                     yield break;
                 }
 
-                reply = CleanReply(reply, npc.DisplayName);
+                // Clean up, then split the reply into: the emotion tag + the line that is actually spoken
+                reply = CleanReply(reply, npc.DisplayName, out string rawEmotion);
 
                 if (string.IsNullOrWhiteSpace(reply))
                 {
@@ -236,18 +245,23 @@ public class GroqLLM : MonoBehaviour
                     yield break;
                 }
 
-                // Remember this exchange (the CLEANED reply, so a bad one can't teach the model to repeat it)
+                string emotion = emotionAnimator != null
+                    ? emotionAnimator.Normalize(rawEmotion) // unknown or missing tag -> neutral
+                    : "neutral";
+
+                // Remember this exchange. The tag stays in the history so the model keeps using the format.
+                string historyContent = emotionAnimator != null ? $"[{emotion}] {reply}" : reply;
                 history.Add(userMessage);
-                history.Add(new ChatMessage("assistant", reply));
+                history.Add(new ChatMessage("assistant", historyContent));
                 while (history.Count > maxHistoryTurns * 2)
                     history.RemoveRange(0, 2);
 
-                Debug.Log($"{npc.DisplayName}: {reply}");
+                Debug.Log($"{npc.DisplayName} ({emotion}): {reply}");
 
                 if (showReplyImmediately)
                     ShowOnReplyHud(npc, reply);
 
-                OnReplyReady?.Invoke(npc, reply);
+                OnReplyReady?.Invoke(npc, reply, emotion);
             }
         }
         finally
@@ -256,9 +270,24 @@ public class GroqLLM : MonoBehaviour
         }
     }
 
-    // Safety net for when the model slips, even with good rules
-    private string CleanReply(string reply, string npcName)
+    // The rule that asks the model to tag each reply with an emotion
+    private string BuildEmotionRule(NpcEmotionAnimator animator)
     {
+        List<string> names = animator.GetEmotionNames();
+        string tags = "[" + string.Join("], [", names) + "]";
+
+        return "Emotion tag rule: Begin every reply with exactly one emotion tag in square brackets, " +
+               "chosen from this list: " + tags + ". " +
+               "Pick the tag that matches how your character feels while saying the line. " +
+               "The tag is a hidden animation cue and is never spoken. It is the only thing allowed in square brackets. " +
+               "Examples: \"[excited] Oh, welcome! Come in, come in!\" or \"[worried] Hmm, that doesn't sound good.\"";
+    }
+
+    // Safety net for when the model slips, even with good rules
+    private string CleanReply(string reply, string npcName, out string emotion)
+    {
+        emotion = null;
+
         // No *actions*
         reply = reply.Replace("*", "").Trim();
 
@@ -268,7 +297,29 @@ public class GroqLLM : MonoBehaviour
         if (lineBreak > 0)
             reply = reply.Substring(0, lineBreak).Trim();
 
-        // Remove a leading "Name:" label if the model added one
+        // "Name:" label, then the emotion tag, then a "Name:" label again in case it came after the tag
+        reply = StripNameLabel(reply, npcName);
+
+        if (reply.StartsWith("["))
+        {
+            int close = reply.IndexOf(']');
+            if (close > 1 && close <= 25)
+            {
+                emotion = reply.Substring(1, close - 1).Trim().ToLowerInvariant();
+                reply = reply.Substring(close + 1).Trim();
+            }
+        }
+
+        reply = StripNameLabel(reply, npcName);
+
+        // Remove any stray [tags] left in the middle of the text. The voice would read them out loud.
+        reply = Regex.Replace(reply, @"\[[^\]]*\]", "").Trim();
+
+        return reply;
+    }
+
+    private string StripNameLabel(string reply, string npcName)
+    {
         string label = npcName + ":";
         if (reply.StartsWith(label, StringComparison.OrdinalIgnoreCase))
             reply = reply.Substring(label.Length).Trim();

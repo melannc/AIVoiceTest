@@ -1697,7 +1697,7 @@ PrefabInstance:
     - target: {fileID: 9500000, guid: 12a1b6f29545ec141b8e965475168cbc, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 1099d871ea74aed47abfd17757899481, type: 2}
+      objectReference: {fileID: 9100000, guid: 4b501fa587be8b74cbcf1703d4c656ea, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1711,6 +1711,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 100000, guid: 12a1b6f29545ec141b8e965475168cbc, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1565636531}
+    - targetCorrespondingSourceObject: {fileID: 100000, guid: 12a1b6f29545ec141b8e965475168cbc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1565636532}
   m_SourcePrefab: {fileID: 100100000, guid: 12a1b6f29545ec141b8e965475168cbc, type: 3}
 --- !u!1 &1565636526 stripped
 GameObject:
@@ -1753,6 +1756,11 @@ CapsuleCollider:
   m_Height: 3.0279646
   m_Direction: 1
   m_Center: {x: 0, y: 1.0139823, z: 0}
+--- !u!95 &1565636529 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 9500000, guid: 12a1b6f29545ec141b8e965475168cbc, type: 3}
+  m_PrefabInstance: {fileID: 1565636525}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &1565636531
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1779,6 +1787,52 @@ MonoBehaviour:
   giveUpAngle: 110
   smoothTime: 0.25
   neckShare: 0.4
+--- !u!114 &1565636532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1565636526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c062728c8287ac6439aaa5ccbabd4924, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NpcEmotionAnimator
+  animator: {fileID: 1565636529}
+  layer: 0
+  fadeTime: 0.25
+  restState: Idle_generic
+  fallbackEmotion: neutral
+  emotions:
+  - emotion: neutral
+    states:
+    - Idle_generic
+  - emotion: angry
+    states:
+    - Idle_angry
+  - emotion: confident
+    states:
+    - Idle_brave
+  - emotion: calm
+    states:
+    - Idle_calm_A
+  - emotion: worried
+    states:
+    - Idle_concern
+  - emotion: excited
+    states:
+    - Idle_energetic_A
+    - Idle_energetic_B
+  - emotion: sad
+    states:
+    - Idle_pitiable_A
+  - emotion: surprised
+    states:
+    - Idle_surprised
+  - emotion: greeting
+    states:
+    - Other_waving_arm
 --- !u!1 &1659305094
 GameObject:
   m_ObjectHideFlags: 0
