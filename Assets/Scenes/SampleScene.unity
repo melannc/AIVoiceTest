@@ -1790,7 +1790,7 @@ MonoBehaviour:
   detector: {fileID: 1410067771}
   replyHud: {fileID: 114880318}
   showReplyImmediately: 0
-  model: openai/gpt-oss-20b
+  model: openai/gpt-oss-120b
   maxCompletionTokens: 400
   temperature: 0.8
   reasoningEffort: low
