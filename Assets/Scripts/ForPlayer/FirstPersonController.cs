@@ -17,15 +17,40 @@ public class FirstPersonController : MonoBehaviour
     [Header("Look")]
     [SerializeField] private float mouseSensitivity = 0.1f;
     [SerializeField] private float maxPitch = 85f;
+    [Tooltip("How quickly the camera catches up to the mouse. Lower = heavier and floatier. 0 = no smoothing.")]
+    [SerializeField] private float lookSmoothing = 12f;
+
+    [Header("Flashlight (press F)")]
+    [Tooltip("Leave empty and a spot light is created for you, attached to the camera.")]
+    [SerializeField] private Light flashlight;
+    [SerializeField] private bool flashlightStartsOn = false;
+    [SerializeField] private float flashlightIntensity = 30f;
+    [SerializeField] private float flashlightRange = 18f;
+    [SerializeField] private float flashlightSpotAngle = 60f;
+    [SerializeField] private float flashlightInnerAngle = 25f;
+    [SerializeField] private Color flashlightColor = new Color(1f, 0.95f, 0.8f);
+    [SerializeField] private bool flashlightShadows = true;
+    [Tooltip("Where the light sits relative to the camera.")]
+    [SerializeField] private Vector3 flashlightOffset = new Vector3(0.15f, -0.1f, 0.2f);
+    [Tooltip("How closely the beam follows the camera. Lower = the beam trails behind when you turn. 0 = rigid.")]
+    [SerializeField] private float flashlightFollowSpeed = 12f;
+    [Tooltip("Optional click sound for turning it on/off.")]
+    [SerializeField] private AudioClip flashlightClick;
 
     private CharacterController controller;
     private float verticalVelocity;
-    private float pitch;
+
+    // The mouse moves the TARGET angles instantly; the CURRENT angles chase them smoothly
+    private float targetYaw, currentYaw;
+    private float targetPitch, currentPitch;
+
+    private Quaternion flashlightRotation;
 
     private InputAction moveAction;
     private InputAction lookAction;
     private InputAction jumpAction;
     private InputAction sprintAction;
+    private InputAction flashlightAction;
 
     private void Awake()
     {
@@ -33,6 +58,9 @@ public class FirstPersonController : MonoBehaviour
 
         if (cameraPivot == null && Camera.main != null)
             cameraPivot = Camera.main.transform;
+
+        targetYaw = currentYaw = transform.eulerAngles.y;
+        targetPitch = currentPitch = 0f;
 
         // Actions defined in code so no Input Actions asset is needed
         moveAction = new InputAction("Move", InputActionType.Value);
@@ -45,6 +73,9 @@ public class FirstPersonController : MonoBehaviour
         lookAction = new InputAction("Look", InputActionType.Value, "<Mouse>/delta");
         jumpAction = new InputAction("Jump", InputActionType.Button, "<Keyboard>/space");
         sprintAction = new InputAction("Sprint", InputActionType.Button, "<Keyboard>/leftShift");
+        flashlightAction = new InputAction("Flashlight", InputActionType.Button, "<Keyboard>/f");
+
+        SetUpFlashlight();
     }
 
     private void OnEnable()
@@ -53,6 +84,7 @@ public class FirstPersonController : MonoBehaviour
         lookAction.Enable();
         jumpAction.Enable();
         sprintAction.Enable();
+        flashlightAction.Enable();
         LockCursor(true);
     }
 
@@ -62,6 +94,7 @@ public class FirstPersonController : MonoBehaviour
         lookAction.Disable();
         jumpAction.Disable();
         sprintAction.Disable();
+        flashlightAction.Disable();
         LockCursor(false);
     }
 
@@ -71,6 +104,7 @@ public class FirstPersonController : MonoBehaviour
         lookAction.Dispose();
         jumpAction.Dispose();
         sprintAction.Dispose();
+        flashlightAction.Dispose();
     }
 
     private void Update()
@@ -78,6 +112,20 @@ public class FirstPersonController : MonoBehaviour
         HandleCursor();
         HandleLook();
         HandleMovement();
+
+        if (flashlightAction.WasPressedThisFrame())
+            ToggleFlashlight();
+    }
+
+    private void LateUpdate()
+    {
+        // The beam chases the camera's rotation a little slower than the camera itself,
+        // so it sways slightly when you turn. Runs after the camera has moved this frame.
+        if (flashlight == null || cameraPivot == null || flashlightFollowSpeed <= 0f) return;
+
+        float t = 1f - Mathf.Exp(-flashlightFollowSpeed * Time.deltaTime);
+        flashlightRotation = Quaternion.Slerp(flashlightRotation, cameraPivot.rotation, t);
+        flashlight.transform.rotation = flashlightRotation;
     }
 
     private void HandleCursor()
@@ -91,19 +139,31 @@ public class FirstPersonController : MonoBehaviour
 
     private void HandleLook()
     {
-        if (Cursor.lockState != CursorLockMode.Locked) return;
+        // The mouse only moves the target angles. Mouse delta is already per-frame, so no Time.deltaTime here.
+        if (Cursor.lockState == CursorLockMode.Locked)
+        {
+            Vector2 look = lookAction.ReadValue<Vector2>() * mouseSensitivity;
+            targetYaw += look.x;
+            targetPitch = Mathf.Clamp(targetPitch - look.y, -maxPitch, maxPitch);
+        }
 
-        // Mouse delta is already per-frame, so no Time.deltaTime here
-        Vector2 look = lookAction.ReadValue<Vector2>() * mouseSensitivity;
+        if (lookSmoothing > 0f)
+        {
+            // Frame-rate independent smoothing: the same feel at 30 or 144 fps
+            float t = 1f - Mathf.Exp(-lookSmoothing * Time.deltaTime);
+            currentYaw = Mathf.Lerp(currentYaw, targetYaw, t);
+            currentPitch = Mathf.Lerp(currentPitch, targetPitch, t);
+        }
+        else
+        {
+            currentYaw = targetYaw;
+            currentPitch = targetPitch;
+        }
 
-        // Yaw rotates the whole body
-        transform.Rotate(Vector3.up * look.x);
-
-        // Pitch tilts only the camera
-        pitch -= look.y;
-        pitch = Mathf.Clamp(pitch, -maxPitch, maxPitch);
+        // Yaw rotates the whole body, pitch tilts only the camera
+        transform.rotation = Quaternion.Euler(0f, currentYaw, 0f);
         if (cameraPivot != null)
-            cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            cameraPivot.localRotation = Quaternion.Euler(currentPitch, 0f, 0f);
     }
 
     private void HandleMovement()
@@ -128,6 +188,42 @@ public class FirstPersonController : MonoBehaviour
         Vector3 velocity = move * speed;
         velocity.y = verticalVelocity;
         controller.Move(velocity * Time.deltaTime);
+    }
+
+    private void SetUpFlashlight()
+    {
+        if (cameraPivot == null) return;
+
+        if (flashlight == null)
+        {
+            // No light assigned, so build a spot light on the camera
+            GameObject lightObject = new GameObject("Flashlight");
+            lightObject.transform.SetParent(cameraPivot, false);
+            lightObject.transform.localPosition = flashlightOffset;
+            lightObject.transform.localRotation = Quaternion.identity;
+
+            flashlight = lightObject.AddComponent<Light>();
+            flashlight.type = LightType.Spot;
+            flashlight.intensity = flashlightIntensity;
+            flashlight.range = flashlightRange;
+            flashlight.spotAngle = flashlightSpotAngle;
+            flashlight.innerSpotAngle = flashlightInnerAngle;
+            flashlight.color = flashlightColor;
+            flashlight.shadows = flashlightShadows ? LightShadows.Soft : LightShadows.None;
+        }
+
+        flashlight.enabled = flashlightStartsOn;
+        flashlightRotation = cameraPivot.rotation;
+    }
+
+    private void ToggleFlashlight()
+    {
+        if (flashlight == null) return;
+
+        flashlight.enabled = !flashlight.enabled;
+
+        if (flashlightClick != null)
+            AudioSource.PlayClipAtPoint(flashlightClick, transform.position);
     }
 
     private void LockCursor(bool locked)
