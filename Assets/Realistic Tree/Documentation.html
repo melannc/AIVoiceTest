@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Realistic Tree | Documentation</title>
+  <style>
+    :root{--ink:#172a27;--muted:#52645e;--forest:#163b34;--forest-deep:#102c27;--leaf:#b9d982;--paper:#f6f7f1;--line:#dce5d8;--card:#fff;--warm:#ecf2df}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:#176b55;text-underline-offset:3px}a:hover{color:#0d493b}h1,h2,h3,p{margin-top:0}h1,h2,h3{line-height:1.2;letter-spacing:-.025em}h1{font-size:clamp(2.6rem,6vw,4.8rem);margin-bottom:18px}h2{font-size:clamp(1.7rem,3vw,2.4rem);margin-bottom:18px}h3{font-size:1.15rem;margin-bottom:10px}p{margin-bottom:16px}
+    .wrap{width:min(1120px,calc(100% - 40px));margin:auto}.eyebrow{font-size:.77rem;letter-spacing:.18em;text-transform:uppercase;font-weight:800;color:#9bc86d}.hero{background:radial-gradient(circle at 85% 12%,#29604d 0,transparent 35%),linear-gradient(130deg,var(--forest-deep),var(--forest));color:#f7fbef;padding:70px 0 64px}.hero p{max-width:670px;color:#d7e7d8;font-size:1.08rem}.hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0}.chip{border:1px solid #679280;border-radius:999px;padding:5px 13px;color:#e5f1df;font-size:.82rem;font-weight:650}
+    nav{background:#e8eee1;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}nav .wrap{display:flex;gap:22px;overflow:auto;white-space:nowrap;padding:11px 0}nav a{text-decoration:none;color:#315247;font-size:.9rem;font-weight:700}nav a:hover{text-decoration:underline}
+    main{padding:42px 0 70px}.section{scroll-margin-top:74px;padding:28px 0 34px;border-bottom:1px solid var(--line)}.section:last-child{border-bottom:0}.lede{color:var(--muted);max-width:760px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 6px 24px #223a2410}.card p:last-child{margin-bottom:0}.num{display:block;color:#39734e;font-size:1.75rem;font-weight:800;line-height:1.1;margin-bottom:8px}.steps{counter-reset:step;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0;list-style:none}.steps li{counter-increment:step;background:white;border:1px solid var(--line);border-radius:16px;padding:20px}.steps li:before{content:counter(step);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--forest);color:white;font-weight:800;margin-bottom:14px}
+    .note{background:var(--warm);border-left:4px solid #6fa457;border-radius:0 12px 12px 0;padding:16px 18px;margin:22px 0}.note p:last-child{margin-bottom:0}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.list{padding-left:22px;margin-top:8px}.list li{margin:8px 0}code{background:#e6ece2;padding:2px 6px;border-radius:5px;font-size:.9em;overflow-wrap:anywhere}kbd{font:inherit;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{background:#e8eee2;color:#23483d}tr:nth-child(even) td{background:#f9fbf7}.table-scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:white}details{margin-top:20px;background:white;border:1px solid var(--line);border-radius:14px;padding:16px 18px}summary{cursor:pointer;font-weight:800;color:var(--forest)}details .table-scroll{margin-top:16px}.small{font-size:.88rem;color:var(--muted)}
+    .promo{background:var(--forest-deep);color:#f7fbef;border-radius:20px;overflow:hidden}.promo img{display:block;width:100%;height:auto}.promo-copy{padding:22px 28px 28px}.promo-copy p{color:#d8e6d9}.button{display:inline-block;background:var(--leaf);color:#173227;text-decoration:none;padding:10px 16px;border-radius:9px;font-weight:800}.button:hover{background:#c9e69c;color:#173227}.footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:.85rem}
+    @media(max-width:760px){.hero{padding:50px 0}.grid,.steps,.cols{grid-template-columns:1fr}nav .wrap{gap:16px}.section{padding:24px 0}}
+    @media print{nav{display:none}.hero{padding:26px 0;background:#163b34!important;print-color-adjust:exact}.section{break-inside:avoid}.promo{break-inside:avoid}details{break-inside:auto}details>div{display:block!important}}
+  </style>
+</head>
+<body>
+  <header class="hero"><div class="wrap">
+    <div class="eyebrow">Asset guide · Unity 6.6</div>
+    <h1>Realistic Tree</h1>
+    <p>Ready-made trees for forests, landscapes, and close-up scenes. This offline guide covers setup, wind materials, LODs, terrain painting, and the URP demo scene.</p>
+    <div class="chips"><span class="chip">51 tree models</span><span class="chip">5 species</span><span class="chip">4 LOD levels</span><span class="chip">URP · HDRP · Standard</span></div>
+  </div></header>
+  <nav aria-label="Documentation"><div class="wrap"><a href="#start">Start</a><a href="#materials">Materials & wind</a><a href="#terrain">Terrain & LOD</a><a href="#demo">Demo UI</a><a href="#models">Models</a><a href="#legacy">Legacy</a><a href="#arborcraft">ArborCraft</a></div></nav>
+  <main class="wrap">
+    <section class="section" id="start"><h2>Get started</h2><p class="lede">Choose the prefab folder that matches your project's render pipeline. The same source meshes are used across all three variants.</p>
+      <ol class="steps"><li><h3>Choose a prefab</h3><p>Open <code>Prefabs/URP</code>, <code>Prefabs/HDRP</code>, or <code>Prefabs/Standard</code>, then select a species and tree.</p></li><li><h3>Place the tree</h3><p>Drag the prefab into a scene. Keep its root transform at position and rotation zero, with scale one, until placement.</p></li><li><h3>Adjust the look</h3><p>Edit the assigned material in <code>Source/Materials/&lt;pipeline&gt;</code>. Make a material copy first when you need a per-scene variant.</p></li></ol>
+      <div class="note"><p><strong>Pipeline setup:</strong> The URP demo scene uses Universal Render Pipeline. The HDRP prefabs require an HDRP project. The demo UI uses the Input System package; keep <code>com.unity.inputsystem</code> installed in Unity 6.6.</p></div>
+      <div class="grid"><div class="card"><span class="num">9</span>Ash trees</div><div class="card"><span class="num">13</span>Birch trees, including groups</div><div class="card"><span class="num">8</span>Chestnut trees</div><div class="card"><span class="num">13</span>Spruce trees, including groups</div><div class="card"><span class="num">8</span>Weeping willows</div><div class="card"><span class="num">4</span>Mesh LODs per model</div></div>
+    </section>
+    <section class="section" id="materials"><h2>Materials & wind</h2><p class="lede">URP and HDRP prefabs use optimized Shader Graphs. Bark texture, normal detail, moss, leaf color, normals, and alpha clipping remain available.</p>
+      <div class="cols"><div class="card"><h3>Bark</h3><ul class="list"><li><strong>Bark / Bark Normal:</strong> trunk color and normal texture.</li><li><strong>Moss controls:</strong> set the height, coverage, threshold, tint, and edge treatment.</li><li><strong>Bend Strength and Direction:</strong> control a linear sway that stays anchored near the trunk base.</li></ul></div><div class="card"><h3>Leaves</h3><ul class="list"><li><strong>Leaf texture, color, normal, alpha clip:</strong> control leaf appearance and cutout.</li><li><strong>Bending Direction and Bend Strength:</strong> match the bark settings for a cohesive silhouette.</li><li><strong>Wind Direction, Wind Speed, Wind Noise:</strong> control gust variation in vertex motion. The leaf texture no longer swims across its UVs.</li></ul></div></div>
+      <div class="note"><p><strong>Material compatibility:</strong> The optimized leaf shader keeps the old <code>Angle</code> property for existing material data. It was the pivot of animated UV rotation and no longer affects the new vertex animation. Use the Legacy graph if you need that exact older effect.</p></div>
+    </section>
+    <section class="section" id="terrain"><h2>Terrain painting & LOD</h2><p>Use a prefab from the matching pipeline in Terrain's <strong>Paint Trees</strong> tool. Falling-leaf particles are now a child of the prefab root. They can be disabled per instance if your forest does not need them.</p>
+      <div class="cols"><div class="card"><h3>LOD transitions</h3><p>Each imported FBX contains LOD0 through LOD3. Default screen-relative transition heights are <strong>50%, 25%, 10%, and 1%</strong>. These can be tuned for the scene and quality level. Chestnut 6 now inherits its full imported LOD group.</p></div><div class="card"><h3>Texture budget</h3><p>Tree leaf textures import at up to <strong>1024 px</strong>; falling-leaf particle textures at <strong>512 px</strong>. Original 2048 px image files remain in the package. Raise import limits for close-up quality when needed.</p></div></div>
+      <div class="note"><p><strong>Large forests:</strong> Profile on your target platform. Tune Terrain tree distance, maximum full-LOD tree count, and tree LOD bias. Disabling falling-leaf particles can reduce per-tree CPU work. This pack does not include billboard meshes.</p></div>
+    </section>
+    <section class="section" id="demo"><h2>URP demo scene</h2><p>Open <code>Demo Scene/Demo_Scene_URP.unity</code> to browse the tree variations. Its UI EventSystem uses <code>InputSystemUIInputModule</code>, which assigns the Input System's default UI actions when enabled. The demo scripts do not call the legacy <code>UnityEngine.Input</code> API.</p><p class="small">If UI clicks stop working in a customized project, confirm that <code>com.unity.inputsystem</code> is installed and that the EventSystem has one enabled Input System UI Input Module.</p></section>
+    <section class="section" id="models"><h2>Models & polygon counts</h2><p class="lede">The original guide listed these approximate polygon counts, in thousands, for each supplied model. The FBX meshes have not been changed.</p>
+      <details><summary>Show all 51 models and LOD counts</summary><div class="table-scroll"><table><thead><tr><th scope="col">Model</th><th scope="col">LOD0</th><th scope="col">LOD1</th><th scope="col">LOD2</th><th scope="col">LOD3</th></tr></thead><tbody>
+<tr><th scope="row">Ash1</th><td>13.1k</td><td>6.5k</td><td>3.2k</td><td>1.6k</td></tr>
+<tr><th scope="row">Ash2</th><td>13.5k</td><td>6.7k</td><td>3.3k</td><td>2.3k</td></tr>
+<tr><th scope="row">Ash3</th><td>15.1k</td><td>7.5k</td><td>3.7k</td><td>2.3k</td></tr>
+<tr><th scope="row">Ash4</th><td>14.7k</td><td>7.3k</td><td>3.6k</td><td>2.3k</td></tr>
+<tr><th scope="row">Ash5</th><td>14.6k</td><td>7.3k</td><td>3.6k</td><td>2.3k</td></tr>
+<tr><th scope="row">Ash6</th><td>16.1k</td><td>8.0k</td><td>4.0k</td><td>2.0k</td></tr>
+<tr><th scope="row">Ash7</th><td>15.9k</td><td>7.9k</td><td>3.9k</td><td>1.9k</td></tr>
+<tr><th scope="row">Ash8</th><td>15.8k</td><td>7.9k</td><td>3.9k</td><td>1.9k</td></tr>
+<tr><th scope="row">The Great Ash</th><td>14.3k</td><td>7.1k</td><td>3.5k</td><td>1.9k</td></tr>
+<tr><th scope="row">Birch1</th><td>9.7k</td><td>4.8k</td><td>2.4k</td><td>1.2k</td></tr>
+<tr><th scope="row">Birch2</th><td>13.5k</td><td>6.7k</td><td>3.3k</td><td>1.6k</td></tr>
+<tr><th scope="row">Birch3</th><td>15.6k</td><td>7.8k</td><td>3.9k</td><td>1.9k</td></tr>
+<tr><th scope="row">Birch4</th><td>16.3k</td><td>8.1k</td><td>4.1k</td><td>2.0k</td></tr>
+<tr><th scope="row">Birch5</th><td>17.6k</td><td>9.0k</td><td>4.5k</td><td>2.2k</td></tr>
+<tr><th scope="row">Birch6</th><td>17.8k</td><td>8.9k</td><td>4.4k</td><td>2.2k</td></tr>
+<tr><th scope="row">Birch7</th><td>18.5k</td><td>9.2k</td><td>4.6k</td><td>2.3k</td></tr>
+<tr><th scope="row">Birch8</th><td>9.4k</td><td>4.7k</td><td>2.3k</td><td>1.1k</td></tr>
+<tr><th scope="row">Birch9</th><td>9.8k</td><td>4.9k</td><td>2.4k</td><td>1.2k</td></tr>
+<tr><th scope="row">Birch10</th><td>12.5k</td><td>6.2k</td><td>3.1k</td><td>1.5k</td></tr>
+<tr><th scope="row">Birch_Group_1</th><td>17.9k</td><td>8.9k</td><td>4.4k</td><td>2.2k</td></tr>
+<tr><th scope="row">Birch_Group_2</th><td>19.9k</td><td>9.9k</td><td>4.9k</td><td>2.4k</td></tr>
+<tr><th scope="row">Birch_Group_3</th><td>19.5k</td><td>9.7k</td><td>4.8k</td><td>2.4k</td></tr>
+<tr><th scope="row">Chestnut1</th><td>16.4k</td><td>10.4k</td><td>5.2k</td><td>2.6k</td></tr>
+<tr><th scope="row">Chestnut2</th><td>17.7k</td><td>10.3k</td><td>5.1k</td><td>2.5k</td></tr>
+<tr><th scope="row">Chestnut3</th><td>15.7k</td><td>8.4k</td><td>4.2k</td><td>2.1k</td></tr>
+<tr><th scope="row">Chestnut4</th><td>17.7k</td><td>10.0k</td><td>5.0k</td><td>2.5k</td></tr>
+<tr><th scope="row">Chestnut5</th><td>21.9k</td><td>10.9k</td><td>5.5k</td><td>3.0k</td></tr>
+<tr><th scope="row">Chestnut6</th><td>22.9k</td><td>11.4k</td><td>5.7k</td><td>3.2k</td></tr>
+<tr><th scope="row">Chestnut7</th><td>27.0k</td><td>13.5k</td><td>6.7k</td><td>3.8k</td></tr>
+<tr><th scope="row">Chestnut8</th><td>28.8k</td><td>14.4k</td><td>7.2k</td><td>3.9k</td></tr>
+<tr><th scope="row">Spruce1</th><td>15.0k</td><td>7.5k</td><td>3.7k</td><td>1.8k</td></tr>
+<tr><th scope="row">Spruce2</th><td>17.0k</td><td>8.5k</td><td>4.2k</td><td>2.1k</td></tr>
+<tr><th scope="row">Spruce3</th><td>17.0k</td><td>8.5k</td><td>4.2k</td><td>2.1k</td></tr>
+<tr><th scope="row">Spruce4</th><td>16.0k</td><td>8.0k</td><td>4.0k</td><td>2.0k</td></tr>
+<tr><th scope="row">Spruce5</th><td>17.0k</td><td>8.5k</td><td>4.2k</td><td>2.1k</td></tr>
+<tr><th scope="row">Spruce6</th><td>18.5k</td><td>9.2k</td><td>4.6k</td><td>2.3k</td></tr>
+<tr><th scope="row">Spruce7</th><td>18.8k</td><td>9.9k</td><td>4.5k</td><td>2.2k</td></tr>
+<tr><th scope="row">Spruce8</th><td>17.1k</td><td>8.5k</td><td>4.2k</td><td>2.1k</td></tr>
+<tr><th scope="row">Spruce9</th><td>17.1k</td><td>8.5k</td><td>4.2k</td><td>2.1k</td></tr>
+<tr><th scope="row">Spruce10</th><td>11.8k</td><td>5.9k</td><td>2.9k</td><td>1.4k</td></tr>
+<tr><th scope="row">Spruce_Group_1</th><td>19.8k</td><td>9.9k</td><td>4.4k</td><td>2.2k</td></tr>
+<tr><th scope="row">Spruce_Group_2</th><td>19.6k</td><td>9.8k</td><td>4.8k</td><td>2.4k</td></tr>
+<tr><th scope="row">Spruce_Group_3</th><td>19.0k</td><td>9.5k</td><td>4.7k</td><td>2.3k</td></tr>
+<tr><th scope="row">Weeping Willow1</th><td>21.9k</td><td>10.9k</td><td>5.4k</td><td>2.7k</td></tr>
+<tr><th scope="row">Weeping Willow2</th><td>17.1k</td><td>8.5k</td><td>4.2k</td><td>2.1k</td></tr>
+<tr><th scope="row">Weeping Willow3</th><td>17.5k</td><td>8.7k</td><td>4.3k</td><td>2.1k</td></tr>
+<tr><th scope="row">Weeping Willow4</th><td>18.7k</td><td>9.3k</td><td>4.6k</td><td>2.3k</td></tr>
+<tr><th scope="row">Weeping Willow5</th><td>19.5k</td><td>9.7k</td><td>4.8k</td><td>2.4k</td></tr>
+<tr><th scope="row">Weeping Willow6</th><td>17.3k</td><td>8.6k</td><td>4.3k</td><td>2.1k</td></tr>
+<tr><th scope="row">Weeping Willow7</th><td>19.3k</td><td>9.6k</td><td>4.8k</td><td>2.4k</td></tr>
+<tr><th scope="row">Weeping Willow8</th><td>19.0k</td><td>11.1k</td><td>5.5k</td><td>2.7k</td></tr>
+      </tbody></table></div></details>
+    </section>
+    <section class="section" id="legacy"><h2>Legacy compatibility</h2><p>Original URP and HDRP Shader Graphs are in <code>Shader/Legacy</code> with their original Unity GUIDs. Projects and custom materials that already reference those GUIDs can continue to use them. The packaged tree materials reference the optimized graphs.</p><p>The 3D meshes and source image files were not edited to make this update.</p></section>
+    <section class="section" id="arborcraft"><h2>Create your own trees</h2><div class="promo"><img src="ArborCraft%20-%20Create%20Your%20Own%20Trees.png" alt="ArborCraft: Create your own trees" width="1200" height="360"><div class="promo-copy"><h3>ArborCraft - Procedural Tree Studio</h3><p>Realistic Tree gives you ready-made models. ArborCraft is a separate, optional tool from the same publisher for designing your own tree shapes.</p><a class="button" href="https://assetstore.unity.com/packages/3d/vegetation/arborcraft-procedural-tree-studio-309720" target="_blank" rel="noopener noreferrer">View ArborCraft on the Unity Asset Store ↗</a></div></div><p class="small" style="margin-top:12px">This link opens only when you choose it. ArborCraft is not required for Realistic Tree.</p></section>
+  </main>
+  <footer class="footer"><div class="wrap">Realistic Tree · Offline documentation · Updated for Unity 6.6</div></footer>
+</body>
+</html>
