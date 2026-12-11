@@ -16,6 +16,8 @@ public class FirstPersonController : MonoBehaviour
 
     [Header("Look")]
     [SerializeField] private float mouseSensitivity = 0.1f;
+    [Tooltip("How many degrees per second the right stick turns at full deflection.")]
+    [SerializeField] private float gamepadLookSensitivity = 180f;
     [SerializeField] private float maxPitch = 85f;
     [Tooltip("How quickly the camera catches up to the mouse. Lower = heavier and floatier. 0 = no smoothing.")]
     [SerializeField] private float lookSmoothing = 12f;
@@ -48,6 +50,7 @@ public class FirstPersonController : MonoBehaviour
 
     private InputAction moveAction;
     private InputAction lookAction;
+    private InputAction gamepadLookAction;
     private InputAction jumpAction;
     private InputAction sprintAction;
     private InputAction flashlightAction;
@@ -69,11 +72,16 @@ public class FirstPersonController : MonoBehaviour
             .With("Down", "<Keyboard>/s")
             .With("Left", "<Keyboard>/a")
             .With("Right", "<Keyboard>/d");
+        moveAction.AddBinding("<Gamepad>/leftStick");
 
         lookAction = new InputAction("Look", InputActionType.Value, "<Mouse>/delta");
+        gamepadLookAction = new InputAction("Gamepad Look", InputActionType.Value, "<Gamepad>/rightStick");
         jumpAction = new InputAction("Jump", InputActionType.Button, "<Keyboard>/space");
+        jumpAction.AddBinding("<Gamepad>/buttonSouth"); // A on Xbox, Cross on PlayStation
         sprintAction = new InputAction("Sprint", InputActionType.Button, "<Keyboard>/leftShift");
+        sprintAction.AddBinding("<Gamepad>/leftStickPress");
         flashlightAction = new InputAction("Flashlight", InputActionType.Button, "<Keyboard>/f");
+        flashlightAction.AddBinding("<Gamepad>/buttonWest"); // X on Xbox, Square on PlayStation
 
         SetUpFlashlight();
     }
@@ -82,6 +90,7 @@ public class FirstPersonController : MonoBehaviour
     {
         moveAction.Enable();
         lookAction.Enable();
+        gamepadLookAction.Enable();
         jumpAction.Enable();
         sprintAction.Enable();
         flashlightAction.Enable();
@@ -92,6 +101,7 @@ public class FirstPersonController : MonoBehaviour
     {
         moveAction.Disable();
         lookAction.Disable();
+        gamepadLookAction.Disable();
         jumpAction.Disable();
         sprintAction.Disable();
         flashlightAction.Disable();
@@ -102,6 +112,7 @@ public class FirstPersonController : MonoBehaviour
     {
         moveAction.Dispose();
         lookAction.Dispose();
+        gamepadLookAction.Dispose();
         jumpAction.Dispose();
         sprintAction.Dispose();
         flashlightAction.Dispose();
@@ -139,13 +150,21 @@ public class FirstPersonController : MonoBehaviour
 
     private void HandleLook()
     {
-        // The mouse only moves the target angles. Mouse delta is already per-frame, so no Time.deltaTime here.
+        // Mouse delta is already per-frame, so it does not use Time.deltaTime.
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             Vector2 look = lookAction.ReadValue<Vector2>() * mouseSensitivity;
             targetYaw += look.x;
             targetPitch = Mathf.Clamp(targetPitch - look.y, -maxPitch, maxPitch);
         }
+
+        // Stick input is a direction/value, so scale it by time for consistent turning speed.
+        Vector2 gamepadLook = gamepadLookAction.ReadValue<Vector2>();
+        targetYaw += gamepadLook.x * gamepadLookSensitivity * Time.deltaTime;
+        targetPitch = Mathf.Clamp(
+            targetPitch - gamepadLook.y * gamepadLookSensitivity * Time.deltaTime,
+            -maxPitch,
+            maxPitch);
 
         if (lookSmoothing > 0f)
         {
